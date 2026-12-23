@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>資料庫應用練習（115-1 三段）</title>
+<meta name="claude:search" content="資料庫應用練習（115-1 三段）：手機題庫練習頁面，共 162 題。可依單元練習、模擬測驗、逐題查看答案，交卷後顯示成績與錯題檢討，並可印製含答案頁的 PDF 或 Word 考卷。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* Layout: single centered column, control-panel header + one question card at a time, number grid below */
+:root{
+  --bg:#eef0f5; --panel:#ffffff; --ink:#1a1f2e; --muted:#5c6378; --line:#d5d9e4;
+  --accent:#1d6b62; --accent-soft:#d9efec; --ok:#1f7a4a; --ok-soft:#dff1e6; --bad:#b4372b; --bad-soft:#f8e1de; --warn:#a86a00;
+  --display:"Chakra Petch","Noto Sans TC",system-ui,sans-serif;
+  --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12141c; --panel:#1b1e2a; --ink:#e4e6ee; --muted:#9aa0b5; --line:#2e3346;
+  --accent:#5fc4b6; --accent-soft:#12302c; --ok:#5cc58b; --ok-soft:#173326; --bad:#ef7a6c; --bad-soft:#3a1d1a; --warn:#e2a93b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12141c; --panel:#1b1e2a; --ink:#e4e6ee; --muted:#9aa0b5; --line:#2e3346;
+  --accent:#5fc4b6; --accent-soft:#12302c; --ok:#5cc58b; --ok-soft:#173326; --bad:#ef7a6c; --bad-soft:#3a1d1a; --warn:#e2a93b; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.65}
+.wrap{max-width:780px;margin:0 auto;padding-block:24px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+h1{font-family:var(--display);font-size:1.75rem;margin:0;text-wrap:balance;letter-spacing:.02em}
+h2{font-size:1.1rem;margin:0}
+.eyebrow{font-family:var(--display);font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.muted{color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:14px}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{font-weight:500;color:var(--muted);font-size:.85rem;white-space:nowrap}
+td.num{white-space:nowrap;font-family:var(--display);font-variant-numeric:tabular-nums;text-align:right}
+.chip{display:inline-block;font-size:.78rem;padding:2px 9px;border-radius:99px;font-weight:500}
+.chip.ready{background:var(--ok-soft);color:var(--ok)}
+.chip.wait{background:var(--line);color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,select{font:inherit}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:9px 16px;border-radius:8px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:500}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.opt:focus-visible,.cell:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+select{padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);max-width:100%}
+label.tog{display:flex;gap:8px;align-items:center;cursor:pointer}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent);transition:width .2s}
+.qhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-family:var(--display);font-variant-numeric:tabular-nums}
+.qtext{font-size:1.08rem;white-space:pre-line;margin:0}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:11px 14px;border-radius:8px;cursor:pointer;line-height:1.5}
+.opt b{font-family:var(--display);min-width:1.3em;color:var(--muted)}
+.opt:hover{border-color:var(--accent)}
+.opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+.opt.sel b{color:var(--accent)}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px}
+.cell{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:6px;padding:6px 0;font-family:var(--display);font-variant-numeric:tabular-nums;cursor:pointer;font-size:.9rem}
+.cell.done{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.cell.cur{outline:2px solid var(--accent)}
+.cell.r{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.cell.w{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+.score{font-family:var(--display);font-size:3rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.warnbox{border-left:3px solid var(--warn);padding:8px 12px;background:var(--panel);font-size:.92rem}
+.review{display:flex;flex-direction:column;gap:12px}
+.ritem{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:4px}
+.ritem .ans{font-size:.92rem}
+.ritem .ans .y{color:var(--bad)} .ritem .ans .c{color:var(--ok);font-weight:500}
+.tag{font-family:var(--display);font-size:.8rem;color:var(--muted)}
+
+.figs{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.fig{max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff;padding:6px}
+.ritem .fig{max-height:220px;width:auto}
+#lkNo{width:5.5em;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-variant-numeric:tabular-nums}
+#lkNo:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lookup{border:1px solid var(--line);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--bg)}
+.lookup .opt{cursor:default}
+.lookup .opt:hover{border-color:var(--line)}
+.lookup .opt.right:hover{border-color:var(--ok)}
+.opt span{white-space:pre-line;min-width:0;overflow-wrap:anywhere}
+.opt b{font-family:var(--body);font-weight:500;min-width:auto}
+.opts.letters{flex-direction:row;flex-wrap:wrap}
+.opts.letters .opt{flex:1 1 0;min-width:0;justify-content:center;padding-inline:6px}
+.opts.tf{flex-direction:row}
+.opts.tf .opt{flex:1 1 0;justify-content:center;font-size:1.15rem;padding:12px 6px}
+.opts.tf .opt b{font-size:1.25rem;line-height:1.2}
+.qtext.sm{font-size:1rem}
+tr.tot td{font-weight:700;border-bottom:none}
+.cell.chstart{box-shadow:inset 3px 0 0 var(--accent)}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-size:.9em;line-height:1.2;margin:0 2px}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 3px}
+sub{font-size:.72em}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0}
+*,*::before,*::after{box-sizing:border-box}
+img{max-width:100%}
+.small{font-size:.88rem;margin:0}
+#printMsg.err{color:var(--bad)}
+#printMsg.ok{color:var(--ok)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.ico{display:inline-block;vertical-align:middle;height:auto;max-width:100%;margin:0 2px;background:#fff;border-radius:3px}
+.fig,.ico{cursor:zoom-in}
+#zoom{position:fixed;inset:0;background:rgba(10,12,20,.82);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:10;cursor:zoom-out}
+#zoom img{max-width:100%;max-height:100%;background:#fff;border-radius:6px;padding:8px;image-rendering:auto}
+sup{font-size:.72em}
+.rg{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.scroll{overflow-x:auto;max-height:340px;overflow-y:auto;border:1px solid var(--line);border-radius:8px}
+.scroll table td,.scroll table th{padding:7px 10px}
+.scroll thead th{position:sticky;top:0;background:var(--panel)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">題庫練習 · 共 162 題</div>
+    <h1>資料庫應用練習（115-1 三段）</h1>
+  </header>
+
+  <section id="home" class="panel">
+    <h2>題庫狀態</h2>
+    <div class="scroll"><table><thead><tr><th>單元</th><th style="text-align:right">題號</th><th style="text-align:right">題數</th><th style="text-align:right">含圖題</th></tr></thead><tbody id="bankRows"></tbody></table></div>
+    <h2 style="margin-top:6px">查看單題</h2>
+    <div class="row">
+      <select id="lkCh" aria-label="單元"></select>
+      <span class="row" style="gap:6px;flex-wrap:nowrap"><label for="lkNo" class="muted">題號</label><input id="lkNo" type="number" min="1" value="1" inputmode="numeric"><span class="muted" id="lkMax"></span></span>
+    </div>
+    <div class="row">
+      <button class="btn" id="lkPrev">上一題</button><button class="btn" id="lkNext">下一題</button>
+      <label class="tog"><input type="checkbox" id="lkAns" checked> 顯示答案</label>
+    </div>
+    <div class="lookup" id="lkBox">
+      <div class="tag" id="lkTag"></div>
+      <p class="qtext" id="lkText"></p>
+      <div class="figs" id="lkFig"></div>
+      <div class="opts" id="lkOpts"></div>
+    </div>
+    <h2 style="margin-top:6px">開始練習</h2>
+    <div class="row">
+      <label for="mode" class="muted">模式</label>
+      <select id="mode">
+        <option value="full" id="modeFull">模擬測驗</option>
+        <option value="ch">單元練習</option>
+        <option value="range">自選範圍</option>
+      </select>
+      <select id="chSel" aria-label="單元" hidden></select>
+      <select id="cnt" aria-label="題數" hidden>
+        <option value="10">10 題</option><option value="20">20 題</option><option value="50">50 題</option><option value="0">全部</option>
+      </select>
+    </div>
+    <div class="rg" id="rgBox" hidden>
+      <select id="rgFrom" aria-label="起始單元"></select><span class="muted">到</span><select id="rgTo" aria-label="結束單元"></select>
+      <select id="rgCnt" aria-label="題數"><option value="20">20 題</option><option value="50" selected>50 題</option><option value="100">100 題</option></select>
+    </div>
+    <label class="tog"><input type="checkbox" id="instant"> 作答後立即顯示正確答案</label>
+    <label class="tog" id="shufWrap"><input type="checkbox" id="shuffleOpts"> 選項順序隨機（答案位置隨機）</label>
+    <div class="row">
+      <button class="btn primary" id="startBtn">開始出題</button>
+      <button class="btn" id="printBtn">印製考卷</button>
+      <select id="paperSel" aria-label="紙張大小"><option value="B4">B4</option><option value="A4">A4</option></select>
+      <select id="fmtSel" aria-label="檔案格式"><option value="pdf">PDF</option><option value="docx">Word</option></select>
+    </div>
+    <p class="muted small" id="printMsg">印製考卷會依上方模式另抽一份新題目，輸出含答案頁的 PDF 或 Word 檔（Word 可再編輯）。</p>
+  </section>
+
+  <section id="quiz" class="panel" hidden>
+    <div class="qhead"><span id="qPos"></span><span id="qCh" class="muted"></span></div>
+    <div class="bar"><i id="prog"></i></div>
+    <p class="qtext" id="qText"></p>
+    <div id="qFig" class="figs"></div>
+    <div class="opts" id="opts"></div>
+    <div class="row" style="justify-content:space-between">
+      <div class="row"><button class="btn" id="prevBtn">上一題</button><button class="btn" id="nextBtn">下一題</button></div>
+      <button class="btn primary" id="submitBtn">交卷</button>
+    </div>
+    <div id="confirmBox" class="warnbox" hidden>
+      <span id="confirmMsg"></span>
+      <div class="row" style="margin-top:8px"><button class="btn primary" id="confirmYes">確定交卷</button><button class="btn" id="confirmNo">繼續作答</button></div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section id="result" class="panel" hidden>
+    <div class="eyebrow">成績</div>
+    <div class="row" style="align-items:flex-end;gap:16px"><span class="score" id="score"></span><span class="muted" id="scoreSub"></span></div>
+    <table><thead><tr><th>單元</th><th style="text-align:right">答對</th><th style="text-align:right">題數</th><th style="text-align:right">正確率</th></tr></thead><tbody id="chRows"></tbody></table>
+    <div class="row">
+      <button class="btn primary" id="retryWrong">重練錯題</button>
+      <button class="btn" id="again">再出一份</button>
+      <button class="btn" id="homeBtn">回首頁</button>
+    </div>
+    <h2>錯題檢討</h2>
+    <div class="review" id="review"></div>
+  </section>
+</div>
+<div id="zoom" hidden><img id="zoomImg" alt="放大圖片"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="exam-pdf.js" charset="utf-8"></script>
+<script>
+const CONFIG = {"exam_name": "資料庫應用考卷", "full_exam": {"mode": "even", "total": 50}, "extra_modes": [{"label": "是非 20 題＋選擇 60 題", "per_unit": [20, 60]}], "shuffle_options": {"default": false, "pin_pattern": "^(以上|全部皆|都是|都不是|皆是|皆非)"}};
+const BUNDLE = {"units":[{"name":"一、是非題","from":0,"to":54},{"name":"二、單選題","from":54,"to":162}],"numbering":"unit","questions":[{"s":"SQL Server設定管理員可以管理SQL Server網路通訊協定，和連線設定。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-1"},{"s":"SQL Server資料庫管理系統只提供命令列指令來管理SQL Server資料庫和執行 SQL 指令敘述。","o":[],"a":"X","f":[],"io":0,"n":2,"tf":1,"r":"1-2"},{"s":"SQL Server Browser服務可以讓客戶端連接正確的執行個體，而不用指明通訊埠號。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-3"},{"s":"TCP/IP通訊協定可以讓不同硬體架構和作業系統的遠端電腦使用 IP位址連接 SQL Server 執行個體。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-4"},{"s":"系統目錄（System Catalog）的內容是資料庫儲存資料所衍生的一些資料。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-5"},{"s":"系統資料庫model是建立SQL Server使用者資料庫的範本，內含使用者資料庫的基本資料庫結構。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-6"},{"s":"資料庫管理師並不需要系統目錄提供的資訊，就可以正確的管理和維護資料庫。","o":[],"a":"X","f":[],"io":0,"n":2,"tf":1,"r":"1-7"},{"s":"在 Management Studio 的「物件總管」視窗可以檢視資料庫的物件清單。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-8"},{"s":"SQL Server 的Management Studio工具提供圖形化介面來幫助我們建立和刪除使用者資料庫。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-9"},{"s":"請記得需要確認已經關閉所有開啟此資料庫的標籤後，才能刪除資料庫。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-10"},{"s":"當卸離【我的學校】資料庫後，在 Management Studio 的【資料庫】物件，仍然可以看到【我的學校】資料庫。","o":[],"a":"X","f":[],"io":0,"n":2,"tf":1,"r":"1-11"},{"s":"當SQL Server需要將資料庫移至其他SQL Server伺服器時，我們可以先卸離資料庫，然後在其他 SQL Server 伺服器附加回去。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-12"},{"s":"帳戶層級權限（Account Level Privilege）是授予使用者與資料表內容無關的權限。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-13"},{"s":"關聯表層級權限（Relation Level Privilege）是授予使用者與資料表內容相關的權限。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-14"},{"s":"角色基礎存取控制是使用角色名稱來分類和組織權限，當使用者授予角色權限後，使用者就擁有該角色所授予的所有權限。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-15"},{"s":"當使用者授予角色權限後，使用者就排除該角色所授予的所有權限。","o":[],"a":"X","f":[],"io":0,"n":2,"tf":1,"r":"1-16"},{"s":"資料庫系統的使用者管理是一套與作業系統相同的使用者管理機制。","o":[],"a":"X","f":[],"io":0,"n":2,"tf":1,"r":"1-17"},{"s":"當使用者成功登入資料庫伺服器後，並不表示可以使用資料庫，他還需要是資料庫使用者，才能擁有使用指定資料庫的權限。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-18"},{"s":"SQL Server登入帳戶是使用伺服器角色；資料庫使用者是使用資料庫角色來指定使用者的權限。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-19"},{"s":"伺服器角色可以快速使用角色來授與使用者指定資料庫的存取權限。","o":[],"a":"X","f":[],"io":0,"n":2,"tf":1,"r":"1-20"},{"s":"SQL Server預設使用SQL Server驗證來新增登入。","o":[],"a":"X","f":[],"io":0,"n":2,"tf":1,"r":"1-21"},{"s":"使用者管理就是資料庫管理系統的身份識別系統。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-22"},{"s":"SQL Server登入（Login）是允許登入SQL Server伺服器的使用者。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-23"},{"s":"SQL Server的資料庫使用者名稱和登入名稱一定需要相同。","o":[],"a":"X","f":[],"io":0,"n":2,"tf":1,"r":"1-24"},{"s":"我們只能使用資料庫正規化來設計資料庫。","o":[],"a":"X","f":[],"io":0,"n":2,"tf":1,"r":"1-25"},{"s":"資料庫的資料類型（Data Type）相當於是程式語言的資料型別。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-26"},{"s":"varchar(n) 資料類型是儲存統一字碼（Unicode）的變動字串。","o":[],"a":"X","f":[],"io":0,"n":2,"tf":1,"r":"1-27"},{"s":"空值（NULL Value）是在SQL Server資料表欄位勾選【Null值】。","o":[],"a":"X","f":[],"io":0,"n":2,"tf":1,"r":"1-28"},{"s":"SQL Server 預設資料類型就是關聯式資料庫理論的定義域。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-29"},{"s":"SQL Server 的 datetime 資料類型可以儲存 ANSI-SQL 的 date、 time 和 timestamp 三種資料類型的日期/時間資料。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-30"},{"s":"SQL Server資料表欄位的【說明】屬性可以輸入欄位說明文字。","o":[],"a":"X","f":[],"io":0,"n":2,"tf":1,"r":"1-31"},{"s":"如果SQL Server資料表欄位長度是6個字元，我們可以在【大小】屬性指定此欄位的尺寸是6個字元。","o":[],"a":"X","f":[],"io":0,"n":2,"tf":1,"r":"1-32"},{"s":"資料表的欄位值可以新增條件約束來限制資料表的欄位值是否在特定範圍之內。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-33"},{"s":"欄位的條件約束是一個條件運算式，當運算結果是 True，就允許存入欄位； False 就不允許存入欄位。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-34"},{"s":"數量欄位需要大於等於1，【數量 &gt;= 1】運算式就是條件約束。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-35"},{"s":"SQL Server是使用Management Studio修改資料表名稱、欄位設計的定義資料、預設值和編輯條件約束。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-36"},{"s":"資料表的欄位定義資料如果沒有勾選【允許 Null】，表示欄位可以不輸入資料。","o":[],"a":"X","f":[],"io":0,"n":2,"tf":1,"r":"1-37"},{"s":"在資料表上執行【右】鍵快顯功能表的【設計】命令，可以修改欄位定義資料。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-38"},{"s":"資料表的索引（Index）可以幫助資料庫引擎在龐大資料中加速資料的搜尋。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-39"},{"s":"資料表的主鍵只允許是有單一欄位，並不能是複合鍵。","o":[],"a":"X","f":[],"io":0,"n":2,"tf":1,"r":"1-40"},{"s":"SQL Server 資料表可以建立多個唯一索引或一般索引。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-41"},{"s":"資料表關聯性（Relationship）是二個或多個資料表之間擁有的關係。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-42"},{"s":"SQL Server 資料表的關聯性是新增 FOREIGN KEY 條件約束。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-43"},{"s":"SQL Server 資料庫圖表是使用視覺化方式來顯示資料表之間的關聯性。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-44"},{"s":"資料庫圖表並沒有編輯功能，無法在資料庫圖表建立關聯性和條件約束。","o":[],"a":"X","f":[],"io":0,"n":2,"tf":1,"r":"1-45"},{"s":"Access 是微軟 Office 辦公室軟體的資料庫系統。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-46"},{"s":"Access 是一種關聯式資料庫，還是一套功能強大的應用程式和資料庫系統的整合開發環境。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-47"},{"s":"Access 資料庫檔案包含：資料表、查詢、報表和表單物件。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-48"},{"s":"JDBC提供標準介面來存取關聯式資料庫的記錄資料，Access是使用JDBC來連接SQL Server資料庫。","o":[],"a":"X","f":[],"io":0,"n":2,"tf":1,"r":"1-49"},{"s":"Access連接和匯入SQL Server 資料表會自動建立資料表之間的關聯性。","o":[],"a":"X","f":[],"io":0,"n":2,"tf":1,"r":"1-50"},{"s":"SQL Server和Access都提供有圖形使用介面來新增、編輯和刪除記錄資料。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-51"},{"s":"Access提供資料表記錄的編輯標籤頁，稱為【資料工作表】。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-52"},{"s":"Access資料庫可以將資料表的記錄資料匯出成 Excel 檔案。","o":[],"a":"O","f":[],"io":0,"n":2,"tf":1,"r":"1-53"},{"s":"SQL Server匯入功能並不能匯入文字檔案，只能匯入Excel檔案。","o":[],"a":"X","f":[],"io":0,"n":2,"tf":1,"r":"1-54"},{"s":"請問 SQL Server 不支援下列哪一種通訊協定？","o":["VIA","具名管道","TCP/IP","共用記憶體"],"a":"A","f":[],"io":0,"n":4,"r":"2-1"},{"s":"請問 SQL Server 預設只會啟用下列哪一種通訊協定？","o":["VIA","具名管道","TCP/IP","共用記憶體"],"a":"D","f":[],"io":0,"n":4,"r":"2-2"},{"s":"請問下列哪一個不是資料庫管理系統的系統目錄內容？","o":["資料庫綱要","資料庫實例","索引資訊","檢視表資訊"],"a":"B","f":[],"io":0,"n":4,"r":"2-3"},{"s":"請問下列哪一個不是 SQL Server 的系統資料庫？","o":["pubs","model","master","msdb"],"a":"A","f":[],"io":0,"n":4,"r":"2-4"},{"s":"阿忠準備在 SQL Server 建立名為【通訊錄】的資料庫，請問 SQL Server 建立新資料庫是使用下列哪一個系統資料庫作為範本，複製內容來建立【通訊錄】資料庫？","o":["pubs","model","master","msdb"],"a":"B","f":[],"io":0,"n":4,"r":"2-5"},{"s":"同學志明準備使用 SQL Server 管理國中同學會的聯絡資料，建立名為【同學會】的資料庫，請問他可以使用下列哪一個工具程式來建立資料庫？","o":["安裝程式","設定管理員","Management Studio","筆記本"],"a":"C","f":[],"io":0,"n":4,"r":"2-6"},{"s":"同學春嬌需要在 SQL Server 使用 TCP/IP 網路通訊協定，請問她需要使用下列哪一個工具程式來啟用 TCP/IP 網路通訊協定？","o":["安裝程式","設定管理員","Management Studio","筆記本"],"a":"B","f":[],"io":0,"n":4,"r":"2-7"},{"s":"請問下列哪一個關於SQL Server 管理工具的描述是不正確的？","o":["SQL Server 設定管理員可以管理 SQL Server 服務","SQL Server Management Studio是主要的管理工具之一","使用Management Studio設定伺服器的網路通訊協定","SQL Server設定管理員可以更改指定服務的啟動模式"],"a":"C","f":[],"io":0,"n":4,"r":"2-8"},{"s":"請問下列哪一個並不是SQL Server設定管理員的功能？","o":["新增和刪除資料庫","停止或暫停SQL Server服務","檢視SQL Server服務和網路通訊協定","啟用或停用指定的通訊協定"],"a":"A","f":[],"io":0,"n":4,"r":"2-9"},{"s":"請問下列哪一個SQL Server 服務就是SQL Server資料庫引擎？","o":["SQL Server","SQL Server Agent","SQL Server Browser","SQL Server Engine"],"a":"A","f":[],"io":0,"n":4,"r":"2-10"},{"s":"請問下列哪一個SQL Server 服務能夠建立工作排程和產生警示，幫助我們建立自動化管理功能？","o":["SQL Server","SQL Server Agent","SQL Server Browser","SQL Server Engine"],"a":"B","f":[],"io":0,"n":4,"r":"2-11"},{"s":"請問下列哪一個SQL Server支援的通訊協定不需要任何設定，主要是使用在本機電腦，可以在同一台電腦讓客戶端程式連接SQL Server？","o":["VIA","具名管道","TCP/IP","共用記憶體"],"a":"D","f":[],"io":0,"n":4,"r":"2-12"},{"s":"請問下列哪一個SQL Server支援的通訊協定是微軟替 Windows 區域網路開發的通訊協定，源於UNIX作業系統？","o":["VIA","具名管道","TCP/IP","共用記憶體"],"a":"B","f":[],"io":0,"n":4,"r":"2-13"},{"s":"請問下列哪一個關於系統目錄的說明是不正確的？","o":["資料庫綱要是系統目錄","索引資訊是系統目錄","檢視表資訊是系統目錄","以上皆正確"],"a":"D","f":[],"io":0,"n":4,"r":"2-14"},{"s":"請問下列哪一個關於資料庫物件的說明是不正確的？","o":["檢視物件有真正儲存資料","角色是安全性管理項目下的物件","預存程序是可程式性項目下的物件","資料庫圖表是使用圖形方式來顯示資料庫綱要"],"a":"A","f":[],"io":0,"n":4,"r":"2-15"},{"s":"請問下列哪一個系統資料庫是用來儲存SQL Server執行查詢時產生的一些中間結果？","o":["master","model","msdb","tempdb"],"a":"D","f":[],"io":0,"n":4,"r":"2-16"},{"s":"請問下列哪一個系統資料庫是建立SQL Server使用者資料庫的範本？","o":["master","model","msdb","tempdb"],"a":"B","f":[],"io":0,"n":4,"r":"2-17"},{"s":"請問下列哪一個系統資料庫是提供給SQL Server代理程式使用的資料庫？","o":["master","model","msdb","tempdb"],"a":"C","f":[],"io":0,"n":4,"r":"2-18"},{"s":"請問下列哪一個關於建立和刪除SQL Server資料庫的描述是不正確的？","o":["使用Management Studio建立資料庫","使用Management Studio刪除資料庫","新增資料庫是執行【右】鍵快顯功能表的【新增資料庫】命令","刪除資料庫是執行【右】鍵快顯功能表的【刪除資料庫】命令"],"a":"D","f":[],"io":0,"n":4,"r":"2-19"},{"s":"小明在規劃和設計好公司的資料庫且名為【產品管理】後，在SQL Server的第一步是在Management Studio執行下列哪一個操作？","o":["新增資料庫","刪除資料庫","卸離資料庫","附加資料庫"],"a":"A","f":[],"io":0,"n":4,"r":"2-20"},{"s":"請問下列哪一個關於SQL Server卸離與附加資料庫的說明是不正確的？","o":["卸離是將資料庫定義資料從master系統資料庫刪除","卸離資料庫並不是真正刪除資料庫","資料庫不需卸離即可直接複製資料庫檔案","資料庫檔案有：MDF資料檔和LDF交易記錄檔"],"a":"C","f":[],"io":0,"n":4,"r":"2-21"},{"s":"小明準備將筆記型電腦上的【產品管理】資料庫搬至家中的PC，請問他需在Management Studio執行下列哪一個操作後，才能搬移資料庫檔案？","o":["新增資料庫","刪除資料庫","卸離資料庫","附加資料庫"],"a":"C","f":[],"io":0,"n":4,"r":"2-22"},{"s":"請問SQL Server的SQL 指令碼檔案的副檔名是下列哪一個？","o":["「.exe」","「.sql」","「.script」","「.txt」"],"a":"B","f":[],"io":0,"n":4,"r":"2-23"},{"s":"小明是公司的資料庫管理師，同事阿忠需要建立資料庫的權限，請問小明授予的權限是屬於下列哪一種權限層級？","o":["作業系統層級","帳戶層級","關聯表層級","角色層級"],"a":"B","f":[],"io":0,"n":4,"r":"2-24"},{"s":"小明是公司的資料庫管理師，同事小美需要擁有新增、更新和刪除記錄等權限，請問小明授予的權限是屬於下列哪一種權限層級？","o":["作業系統層級","帳戶層級","關聯表層級","角色層級"],"a":"C","f":[],"io":0,"n":4,"r":"2-25"},{"s":"請問下列哪一個關於角色基礎存取控制的存取權限說明是不正確的？","o":["基於使用者在公司或組織扮演的角色來決定其權限","當使用者授予角色權限後，就擁有該角色所授予的所有權限","SQL Server 不支援角色基礎存取控制","存取權限是使用角色名稱來分類和組織權限"],"a":"C","f":[],"io":0,"n":4,"r":"2-26"},{"s":"志明是公司的 SQL Server 系統管理者，請問他是屬於下列哪一種 SQL Server伺服器角色？","o":["sysadmin","securityadmin","serveradmin","setupadmin"],"a":"A","f":[],"io":0,"n":4,"r":"2-27"},{"s":"志鴻是【通訊錄】資料庫的資料庫擁有者，請問他是屬於下列哪一種 SQL Server 資料庫角色？","o":["db_datareader","db_datawriter","db_accesadmin","db_owner"],"a":"D","f":[],"io":0,"n":4,"r":"2-28"},{"s":"同學小明已經在 SQL Server 新增名為 Mary、 John 和 Tom 的登入，在 SQL Server 新增資料庫使用者 John 時，其對應的登入可以選下列哪一個？","o":["Mary","John","Tom","以上皆可"],"a":"D","f":[],"io":0,"n":4,"r":"2-29"},{"s":"請問下列哪一個關於SQL Server存取控制的描述是不正確的？","o":["建立資料庫是屬於帳戶層級權限","建立資料表是屬於帳戶層級權限","查詢記錄是屬於帳戶層級權限","刪除記錄是屬於關聯表層級權限"],"a":"C","f":[],"io":0,"n":4,"r":"2-30"},{"s":"請問下列哪一個關於SQL Server角色基礎存取控制的說明是不正確的？","o":["使用角色名稱來分類和組織權限","SQL Server並不支援角色基礎存取控制","伺服器角色擁有SQL Server系統管理和維護權限","資料庫角色是授與資料庫使用者帳戶的權限"],"a":"B","f":[],"io":0,"n":4,"r":"2-31"},{"s":"小明被授予存取【學生】資料表的記錄資料，請問這是下列哪一種存取控制？","o":["帳戶層級權限","關聯表層級權限","角色基礎存取控制","以上皆非"],"a":"B","f":[],"io":0,"n":4,"r":"2-32"},{"s":"志明被授予在【教學】資料庫新增資料表的權限，請問這是下列哪一種存取控制？","o":["帳戶層級權限","關聯表層級權限","角色基礎存取控制","以上皆非"],"a":"A","f":[],"io":0,"n":4,"r":"2-33"},{"s":"阿忠是班長，所以擁有【班級】資料庫的管理權限，請問這是下列哪一種存取控制？","o":["帳戶層級權限","關聯表層級權限","角色基礎存取控制","以上皆非"],"a":"C","f":[],"io":0,"n":4,"r":"2-34"},{"s":"請問下列哪一個關於SQL Server使用者帳戶的描述是不正確的？","o":["登入是使用者帳戶","資料庫使用者是使用者帳戶","登入帳戶允許連線SQL Server資料庫伺服器","登入帳戶是擁有存取資料庫權限的使用者"],"a":"D","f":[],"io":0,"n":4,"r":"2-35"},{"s":"請問下列哪一個關於SQL Server 登入驗證方式的說明是不正確的？","o":["SQL Server支援二種驗證方式","Windows 驗證是使用Windows作業系統的使用者帳戶來驗證","SQL Server驗證也是使用Windows作業系統的使用者帳戶","SQL Server驗證需要輸入登入名稱和密碼來驗證"],"a":"C","f":[],"io":0,"n":4,"r":"2-36"},{"s":"小明在公司負責管理SQL Server登入與 CREATE DATABASE 指令的權限，和讀取錯誤記錄檔，請問他是屬於下列哪一種 SQL Server伺服器角色？","o":["sysadmin","securityadmin","serveradmin","setupadmin"],"a":"B","f":[],"io":0,"n":4,"r":"2-37"},{"s":"志明在公司負責負責設定伺服器範圍的組態選項和關閉伺服器，請問他是屬於下列哪一種SQL Server伺服器角色？","o":["sysadmin","securityadmin","serveradmin","setupadmin"],"a":"C","f":[],"io":0,"n":4,"r":"2-38"},{"s":"志鴻擁有【學生】資料表記錄的新增、刪除和更新權限，請問他是屬於下列哪一種SQL Server資料庫角色？","o":["db_datareader","db_datawriter","db_accesadmin","db_owner"],"a":"B","f":[],"io":0,"n":4,"r":"2-39"},{"s":"阿忠擁有查詢資料庫記錄的權限，請問他是屬於下列哪一種SQL Server資料庫角色？","o":["db_datareader","db_datawriter","db_accesadmin","db_owner"],"a":"A","f":[],"io":0,"n":4,"r":"2-40"},{"s":"請問下列哪一個關於新增Windows使用者帳戶的描述是不正確的？","o":["Windows使用者帳戶就是Windows作業系統的使用者","Windows驗證是使用Windows作業系統的使用者來驗證","在Windows作業系統新增使用者後，就可以新增登入","在Windows作業系統新增使用者後，就可以新增資料庫使用者"],"a":"D","f":[],"io":0,"n":4,"r":"2-41"},{"s":"請問下列哪一個關於新增SQL Server使用者帳戶的說明是不正確的？","o":["SQL Server登入和資料庫使用者並無關係","SQL Server可以使用Windows驗證新增登入","SQL Server可以使用SQL Server驗證新增登入","資料庫使用者是允許使用指定資料庫的使用者"],"a":"A","f":[],"io":0,"n":4,"r":"2-42"},{"s":"小明的電腦名稱是【DESKTOP-TEST】，Windows使用者帳戶是JOE，請問使用Windows驗證新增的登入名稱是下列哪一個？","o":["DESKTOP-TEST","JOE","DESKTOP-TEST\\JOE","JOE\\DESKTOP-TEST"],"a":"C","f":[],"io":0,"n":4,"r":"2-43"},{"s":"請問下列哪一個可以作為SQL Server驗證的登入名稱？","o":["Tom","John","Mary","以上皆可"],"a":"D","f":[],"io":0,"n":4,"r":"2-44"},{"s":"我們已經在SQL Server新增Tom登入，請問下列哪一個名稱可以是對應的資料庫使用者名稱？","o":["Tom","John","Mary","以上皆可"],"a":"D","f":[],"io":0,"n":4,"r":"2-45"},{"s":"小明設計資料庫是從下列銷售管理系統的工作內容描述來找出實體，如下所示：\n• 客戶可以購買一至多項產品。\n• 員工負責銷售一至多項產品。\n請問下列哪一個並不是小明可以找出的實體？","o":["銷售","客戶","員工","產品"],"a":"A","f":[],"io":0,"n":4,"r":"2-46"},{"s":"小明在進行本章銷售管理系統的資料庫設計時，這是使用一張訂單報表開始進行正規化分析，請問小明完成資料庫設計一共進行到第幾階的正規化分析？","o":["1NF","2NF","3NF","4NF"],"a":"C","f":[],"io":0,"n":4,"r":"2-47"},{"s":"阿忠知道資料表的主鍵欄位並不能是空值（Null），請問當資料表欄位值是下列哪一種值時，表示此欄位就是空值？","o":["0","未知值","布林值 False","二進位值"],"a":"B","f":[],"io":0,"n":4,"r":"2-48"},{"s":"請問下列哪一個不是 SQL Server 的 datetime 資料類型可以儲存的 ANSI-SQL日期 / 時間資料類型？","o":["date","time","timestamp","timeoffset"],"a":"D","f":[],"io":0,"n":4,"r":"2-49"},{"s":"志明規劃的客戶編號欄位大小是 5 個字元，請問 SQL Server 資料表是使用下列哪一個欄位屬性來指定欄位資料是 5 個字元？","o":["允許 Null","長度","大小","預設值"],"a":"B","f":[],"io":0,"n":4,"r":"2-50"},{"s":"同學小明設計的資料表需要儲存固定 10 個字元的欄位，請問下列哪一種資料類型是最佳選擇？","o":["char","varchar","xml","text"],"a":"A","f":[],"io":0,"n":4,"r":"2-51"},{"s":"同學小美設計的資料表需要儲存變動長度，最長 20 個字元的欄位，請問下列哪一種資料類型是最佳選擇？","o":["char","varchar","xml","text"],"a":"B","f":[],"io":0,"n":4,"r":"2-52"},{"s":"志明正在設計資料庫，準備從下列內容描述來找出實體，如下所示：\n‧ 學生可以借閱一至多本圖書。\n‧ 圖書館可以館藏一至多本圖書。請問下列哪一個並不是志明可以找出的實體？","o":["學生","圖書","圖書館","館藏"],"a":"D","f":[],"io":0,"n":4,"r":"2-53"},{"s":"如果資料庫需要儲存金額，請問下列哪一種資料類型是最佳的選擇？","o":["int","float","money","decimal"],"a":"C","f":[],"io":0,"n":4,"r":"2-54"},{"s":"如果資料庫需要儲存最大可以達到 38 位數的數值資料，請問下列哪一種資料類型是最佳的選擇？","o":["int","float","money","decimal"],"a":"D","f":[],"io":0,"n":4,"r":"2-55"},{"s":"請問下列哪一個並不是ANSI-SQL的日期/時間資料類型？","o":["datetime","date","time","timestamp"],"a":"A","f":[],"io":0,"n":4,"r":"2-56"},{"s":"請問在本書規劃的銷售管理系統資料庫共有幾個主要資料表？","o":["7","6","5","4"],"a":"C","f":[],"io":0,"n":4,"r":"2-57"},{"s":"請問本書規劃的銷售管理系統資料庫，下列哪一個並不是主要資料表？","o":["客戶","員工加班","產品","訂單"],"a":"B","f":[],"io":0,"n":4,"r":"2-58"},{"s":"在SQL Server資料庫新增資料表時，輸入的資料表名稱是【圖書】，請問最後我們新增的資料表名稱是下列哪一個？","o":["圖書","dbo.圖書","db.圖書","圖書.dbo"],"a":"B","f":[],"io":0,"n":4,"r":"2-59"},{"s":"請問下列哪一個資料表的欄位屬性是當新增記錄時，如果沒有輸入資料，就是填入此屬性值？","o":["允許Null","長度","大小","預設值或繫結"],"a":"D","f":[],"io":0,"n":4,"r":"2-60"},{"s":"當在資料表新增記錄時，如果可以不輸入此欄位的資料，請問欄位定義需要使用下列哪一個資料表的欄位屬性？","o":["允許Null","長度","大小","預設值或繫結"],"a":"A","f":[],"io":0,"n":4,"r":"2-61"},{"s":"因為學號固定是10個字元，請問我們可以使用下列哪一個資料表的欄位屬性來指定欄位資料是10個字元？","o":["允許Null","長度","大小","預設值或繫結"],"a":"B","f":[],"io":0,"n":4,"r":"2-62"},{"s":"請問下列哪一個關於在資料庫新增資料表的說明是不正確的？","o":["可以使用 Management Studio新增資料表","可以使用SQL指令新增資料表","可以使用SQL Server設定管理員新增資料表","長度屬性可以指定欄位資料的長度"],"a":"C","f":[],"io":0,"n":4,"r":"2-63"},{"s":"請問下列哪一個關於新增條件約束的說明是不正確的？","o":["條件約束是使用特定欄位來建立條件","條件約束並不是一個條件運算式","【安全庫存 &gt;= 10】是條件約束","在「檢查條件約束」對話方塊可以新增條件約束"],"a":"B","f":[],"io":0,"n":4,"r":"2-64"},{"s":"請問下列哪一個關於資料表索引的說明是不正確的？","o":["索引的目的是加速資料搜尋","索引包含兩個欄位值：索引欄位和指標（Pointer）","索引欄位只能是單一的資料表欄位","SQL Server 資料表可以建立多個唯一索引"],"a":"C","f":[],"io":0,"n":4,"r":"2-65"},{"s":"美麗知道資料表的主鍵就是一種索引，請幫美麗找出下列哪一種索引是資料表的主鍵？","o":["主索引","唯一索引","一般索引","次索引"],"a":"A","f":[],"io":0,"n":4,"r":"2-66"},{"s":"阿忠已經完成資料庫的資料表欄位清單，接著需要從這些欄位中挑出主鍵，請問下列哪一個不是選擇主鍵的基本原則？","o":["欄位值需要唯一","必須有資料","永遠不會改變","必定是複合鍵"],"a":"D","f":[],"io":0,"n":4,"r":"2-67"},{"s":"請問下列哪一種關聯性是指一個資料表的單筆記錄只關聯到另一個資料表的單筆記錄？","o":["一對一","一對多","多對多","以上皆是"],"a":"A","f":[],"io":0,"n":4,"r":"2-68"},{"s":"請問下列哪一種關聯性是指一個資料表的多筆記錄關聯到另一個資料表的多筆記錄？","o":["一對一","一對多","多對多","以上皆是"],"a":"C","f":[],"io":0,"n":4,"r":"2-69"},{"s":"同學小明設計的課程資料表有：課程編號、課程名稱、學分和老師編號欄位，請問下列哪一個欄位是主鍵的最佳選擇？","o":["課程編號","課程名稱","學分","老師編號"],"a":"A","f":[],"io":0,"n":4,"r":"2-70"},{"s":"同學小美在分析學校選課資料庫時，發現同一位老師可以教多門不同的課程，請問這種關係是下列哪一種關聯性？","o":["一對一","一對多","多對多","以上皆是"],"a":"B","f":[],"io":0,"n":4,"r":"2-71"},{"s":"請問下列哪一個操作並不是在資料表欄位定義的編輯標籤來修改？","o":["修改欄位名稱","新增欄位的預設值","編輯條件約束","建立主索引"],"a":"C","f":[],"io":0,"n":4,"r":"2-72"},{"s":"請問下列哪一個操作並不是使用Management Studio管理工具？","o":["修改欄位名稱","修改資料表名稱","編輯條件約束","以上皆非"],"a":"D","f":[],"io":0,"n":4,"r":"2-73"},{"s":"請問下列哪一個關於編輯資料表的欄位設計的說明是不正確的？","o":["可以更改欄位名稱","可以更改資料類型","可以指定欄位預設值","可以編輯條件約束"],"a":"B","f":[],"io":0,"n":4,"r":"2-74"},{"s":"請問SQL Server可以使用下列哪一個函數來取得今天的日期？","o":["GETDATE()","DATE()","DATETIME()","SETDATE()"],"a":"A","f":[],"io":0,"n":4,"r":"2-75"},{"s":"請問編輯條件約束操作是在下列哪一個視窗更改條件運算式？","o":["欄位定義的編輯標籤","物件總管","編輯條件約束","檢查條件約束"],"a":"D","f":[],"io":0,"n":4,"r":"2-76"},{"s":"請問下列哪一個關於資料表主鍵的說明是不正確的？","o":["主鍵只有1個","主鍵可以簡單鍵","主鍵不可以是複合鍵","主鍵的欄位值需要是唯一值"],"a":"C","f":[],"io":0,"n":4,"r":"2-77"},{"s":"請問下列哪一種索引的欄位值是唯一，在同一資料表可以擁有多個？","o":["主索引","唯一索引","一般索引","以上皆是"],"a":"B","f":[],"io":0,"n":4,"r":"2-78"},{"s":"請問下列哪一種索引的欄位值是唯一，不允許是空值（ NULL），而且只能有一個？","o":["主索引","唯一索引","一般索引","以上皆是"],"a":"A","f":[],"io":0,"n":4,"r":"2-79"},{"s":"請問下列哪一種索引的欄位值不需唯一，在同一資料表可以擁有多個？","o":["主索引","唯一索引","一般索引","以上皆是"],"a":"C","f":[],"io":0,"n":4,"r":"2-80"},{"s":"因為姓名有可能更名，所以不能選為主鍵，請問這是下列哪一個挑選主鍵的原則？","o":["簡短值","永遠不會改變","簡單值","欄位需要可代表性"],"a":"B","f":[],"io":0,"n":4,"r":"2-81"},{"s":"請問下列哪一個挑選主鍵的原則，可以讓我們在【學生】資料表選擇【學號】，而非【身份證字號】作為主鍵？","o":["簡短值","永遠不會改變","簡單值","欄位需要可代表性"],"a":"D","f":[],"io":0,"n":4,"r":"2-82"},{"s":"請問下列哪一個關於唯一索引或一般索引的說明是不正確的？","o":["資料表可以建立多個唯一索引","資料表只能建立一個一般索引","資料表可以建立多索引欄位的複合索引","我們是使用Management Studio建立索引"],"a":"B","f":[],"io":0,"n":4,"r":"2-83"},{"s":"請問下列哪一個關於資料表關聯性的說明是不正確的？","o":["關聯性是二個或多個資料表之間的關係","關聯性就是新增 FOREIGN KEY 條件約束","資料表的關聯性可以分為四種","關聯性是新增外部索引鍵"],"a":"C","f":[],"io":0,"n":4,"r":"2-84"},{"s":"公司的一位員工負責銷售多種產品；每一個產品只有一位員工負責銷售，請問這是屬於下列哪一種關聯性？","o":["一對一","一對多","多對多","多對一"],"a":"B","f":[],"io":0,"n":4,"r":"2-85"},{"s":"學校的一位學生只允許擔任社團的一種幹部，請問這是屬於下列哪一種關聯性？","o":["一對一","一對多","多對多","多對一"],"a":"A","f":[],"io":0,"n":4,"r":"2-86"},{"s":"公司的客戶可以購買一至多項產品；一個產品只能賣給一位客戶，請問客戶和產品是屬於下列哪一種關聯性？","o":["一對一","一對多","多對多","多對一"],"a":"B","f":[],"io":0,"n":4,"r":"2-87"},{"s":"公司的客戶可以購買一至多項產品；一個產品可以賣給多位客戶，請問客戶和產品是屬於下列哪一種關聯性？","o":["一對一","一對多","多對多","多對一"],"a":"C","f":[],"io":0,"n":4,"r":"2-88"},{"s":"請問下列哪一個關於資料庫圖表的說明是不正確的？","o":["使用Management Studio建立","可以新增、更新和刪除記錄","可以在圖示之間拖拉欄位來建立關聯性","選取資料表圖示的欄位，就可以編輯欄位定義資料"],"a":"B","f":[],"io":0,"n":4,"r":"2-89"},{"s":"請問下列哪一個關於使用 Access 連接 SQL Server 資料庫的說明是不正確的？","o":["Access 是使用 ODBC 連接 SQL Server 資料庫","Access 連接 SQL Server 資料表會建立資料表之間的關聯性","Access 可以連接或匯入 SQL Server 資料表","Access 是在資料庫關聯圖建立關聯性"],"a":"B","f":[],"io":0,"n":4,"r":"2-90"},{"s":"請問下列哪一個是 Access 母子表單的子表單提供的欄位配置？","o":["單欄式","表格式","多重項目","對齊"],"a":"A","f":[],"io":0,"n":4,"r":"2-91"},{"s":"小明準備在資料表輸入記錄資料，請問他可以使用下列哪一個工具或操作介面來編輯資料表的記錄資料？","o":["Management Studio","Access 資料工作表","Access 表單","以上皆可"],"a":"D","f":[],"io":0,"n":4,"r":"2-92"},{"s":"請問在 Access 母子表單可以按下哪一組按鍵來移到前一個欄位？","o":["Tab","Ctrl + Tab","Shift + Ctrl","Shift + Tab"],"a":"D","f":[],"io":0,"n":4,"r":"2-93"},{"s":"阿忠準備從 Access 資料庫匯出資料，請問下列哪一個不是 Access 支援的匯出資料格式？","o":["Excel","文字檔案","SQL Server","XML 檔案"],"a":"C","f":[],"io":0,"n":4,"r":"2-94"},{"s":"同學志明準備在 Access 建立儲存資料庫資料的物件，請問他需要使用下列哪一種物件來完成此工作？","o":["資料表","查詢","表單","報表"],"a":"A","f":[],"io":0,"n":4,"r":"2-95"},{"s":"同學美麗準備在 Access 建立輸入記錄的使用介面，請問她需要使用下列哪一種物件來完成此工作？","o":["資料表","查詢","表單","報表"],"a":"C","f":[],"io":0,"n":4,"r":"2-96"},{"s":"請問下列哪一個關於Access資料庫的說明是不正確的？","o":["安裝Office專業以上版本，就有Access","Access是一種關聯式資料庫","Access資料庫檔案包含多種Access物件","Access無法用來開發資料庫應用程式"],"a":"D","f":[],"io":0,"n":4,"r":"2-97"},{"s":"阿美準備建立漂亮的版面配置來列印記錄資料，請問她需要建立下列哪一種Access物件？","o":["資料表","查詢","表單","報表"],"a":"D","f":[],"io":0,"n":4,"r":"2-98"},{"s":"阿忠準備篩選單價超過100元的記錄資料，請問他需要建立下列哪一種Access物件？","o":["資料表","查詢","表單","報表"],"a":"B","f":[],"io":0,"n":4,"r":"2-99"},{"s":"志明的公司來了一位新同事，志明準備新增這位同事的記錄，請問他需要使用下列哪一種Access物件？","o":["資料表","查詢","表單","報表"],"a":"C","f":[],"io":0,"n":4,"r":"2-100"},{"s":"請問SQL Server資料表相當於是下列哪一種Access物件？","o":["資料表","查詢","表單","報表"],"a":"A","f":[],"io":0,"n":4,"r":"2-101"},{"s":"請問Access可以使用ODBC連接下列哪一種資料庫？","o":["SQL Server","MySQL","Oracle","以上皆可"],"a":"D","f":[],"io":0,"n":4,"r":"2-102"},{"s":"如果沒有使用ODBC，請問我們可以使用下列哪一個工具或介面來新增、編輯和刪除SQL Server資料庫的記錄資料？","o":["Management Studio","表單","資料工作表","以上皆可"],"a":"A","f":[],"io":0,"n":4,"r":"2-103"},{"s":"如果使用ODBC，請問我們可以使用下列哪一個工具或介面來新增、編輯和刪除SQL Server資料庫的記錄資料？","o":["Management Studio","表單","資料工作表","以上皆可"],"a":"D","f":[],"io":0,"n":4,"r":"2-104"},{"s":"在Management Studio新增記錄，我們是在最後哪一個符號列的欄位輸入記錄的欄位值來新增記錄？","o":["「#」","「*」","「?」","「!」"],"a":"B","f":[],"io":0,"n":4,"r":"2-105"},{"s":"請問下列哪一個關於Management Studio新增、編輯和刪除記錄操作的說明是不正確的？","o":["欄位如果有預設值，我們可以不用輸入欄位資料","按 Ctrl+0 鍵強制輸入NULL 欄位值","按 Tab 鍵放棄新增和編輯記錄","選擇整筆記錄的資料列後，按 Del 鍵刪除記錄"],"a":"C","f":[],"io":0,"n":4,"r":"2-106"},{"s":"請問下列哪一個關於Access表單的說明是不正確的？","o":["Access表單是資料庫系統的使用介面","Access資料工作表也是一種表單","Access可以建立單筆記錄的編輯表單","Access可以建立多資料表的關聯表單"],"a":"B","f":[],"io":0,"n":4,"r":"2-107"},{"s":"Access資料庫提供匯出功能，請問我們可以將資料表的記錄資料匯出成下列哪些格式的檔案？","o":["Excel檔案","文字檔案","XML檔案","以上皆可"],"a":"D","f":[],"io":0,"n":4,"r":"2-108"}]};
+// CONFIG 與 BUNDLE 由 assemble.py 注入。
+// 題目格式：{s 題幹, o 選項[], a 答案, f 圖片[[檔名,[寬,高]]], io 選項是否在圖中, n 選項數, r 原題號, tf 是非題(答案 "O"/"X")}
+const DATA = BUNDLE.questions;
+const BY_UNIT = BUNDLE.numbering === "unit";   // true：每單元題號從 1 起算（例如 4-105）
+const UNITS = BUNDLE.units.map(u => ({ ...u, range: BY_UNIT ? `1–${u.to - u.from}` : `${u.from + 1}–${u.to}` }));
+const FULL = CONFIG.full_exam;                  // {mode:"even", total:50} 或 {mode:"per_unit", per:10}
+const EXTRA = CONFIG.extra_modes || [];         // [{label, per_unit:[每單元題數…]}]
+const SHUF = CONFIG.shuffle_options || null;    // {default:false, pin_pattern:"^(以上|全部皆)"}
+const PIN = SHUF && SHUF.pin_pattern ? new RegExp(SHUF.pin_pattern) : null;
+const numOf = qi => BY_UNIT ? qi - UNITS[unitOf(qi)].from + 1 : qi + 1;
+const $ = id => document.getElementById(id);
+const LET = "ABCDE";
+const TF = { O: "○", X: "╳" }, TFW = { O: "對", X: "錯" };
+const letters = q => q.tf ? ["O", "X"] : LET.slice(0, q.n).split("");
+const unitOf = qi => UNITS.findIndex(u => qi >= u.from && qi < u.to);
+let paper = [], perms = [], answers = [], cur = 0, submitted = false, paperLabel = "";
+
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const figs = q => q.f.map(([src]) => `<img class="fig" src="img/${src}" alt="題目附圖">`).join("");
+const optInner = (q, l) => q.tf ? TFW[l] : q.io ? "" : q.o[LET.indexOf(l)];
+const optMark = (q, l) => q.tf ? TF[l] : `（${l}）`;
+const ansText = q => q.tf ? TF[q.a] : q.a;
+
+// ---- 選項隨機：「以上皆是」等選項固定在原位置，其餘位置互換 ----
+const plainOpt = h => h.replace(/<[^>]+>/g, "").trim();
+function makePerm(q) {
+  const id = q.o.map((_, i) => i);
+  if (!$("shuffleOpts").checked || q.tf || q.io || !q.o.length) return id;
+  const free = id.filter(i => !(PIN && PIN.test(plainOpt(q.o[i]))));
+  const sh = shuffle(free), p = id.slice();
+  free.forEach((pos, k) => { p[pos] = sh[k]; });
+  return p;                                   // p[顯示位置] = 原選項索引
+}
+function view(q, p) {
+  if (!p || q.tf || q.io) return q;
+  return { ...q, o: p.map(i => q.o[i]), a: LET[p.indexOf(LET.indexOf(q.a))] };
+}
+const cq = i => view(DATA[paper[i]], perms[i]);
+
+// 從多個單元平均抽題，順序依單元排列
+function drawEven(unitIdx, total) {
+  const per = unitIdx.map(() => Math.floor(total / unitIdx.length));
+  let left = total - per.reduce((s, v) => s + v, 0);
+  shuffle(unitIdx.map((_, i) => i)).slice(0, left).forEach(i => per[i]++);
+  return drawPer(unitIdx, per);
+}
+function drawPer(unitIdx, per) {
+  const out = [];
+  unitIdx.forEach((u, i) => {
+    const U = UNITS[u], ids = [];
+    for (let k = U.from; k < U.to; k++) ids.push(k);
+    shuffle(ids).slice(0, Math.min(per[i], ids.length)).sort((a, b) => a - b).forEach(qi => out.push(qi));
+  });
+  return out;
+}
+
+function renderHome() {
+  $("bankRows").innerHTML = UNITS.map(u => {
+    let f = 0; for (let k = u.from; k < u.to; k++) if (DATA[k].f.length || /<img/.test(DATA[k].s + DATA[k].o.join(""))) f++;
+    return `<tr><td>${u.name}</td><td class="num">${u.range}</td><td class="num">${u.to - u.from}</td><td class="num">${f}</td></tr>`;
+  }).join("") + `<tr class="tot"><td>合計</td><td class="num">${BY_UNIT ? "" : "1–" + DATA.length}</td><td class="num">${DATA.length}</td><td class="num">${DATA.filter(q => q.f.length || /<img/.test(q.s + q.o.join(""))).length}</td></tr>`;
+  const opts = UNITS.map((u, i) => `<option value="${i}">${u.name}（${u.range}）</option>`).join("");
+  $("chSel").innerHTML = opts; $("rgFrom").innerHTML = opts; $("rgTo").innerHTML = opts; $("lkCh").innerHTML = opts;
+  $("rgTo").value = String(UNITS.length - 1);
+  $("modeFull").textContent = FULL.mode === "per_unit"
+    ? `模擬測驗（每單元 ${FULL.per} 題，共 ${FULL.per * UNITS.length} 題）`
+    : `模擬測驗（全範圍 ${FULL.total} 題，各單元平均抽題）`;
+  EXTRA.forEach((m, i) => {
+    const o = document.createElement("option"); o.value = "x" + i;
+    o.textContent = `${m.label}（共 ${m.per_unit.reduce((s, v) => s + v, 0)} 題）`;
+    $("modeFull").after(o);
+  });
+  if (!SHUF) $("shufWrap").hidden = true;
+  else $("shuffleOpts").checked = !!SHUF.default;
+}
+
+function buildPaper() {
+  const m = $("mode").value;
+  if (m === "full") {
+    paperLabel = "ALL";
+    if (FULL.mode === "per_unit") return [].concat(...UNITS.map((_, u) => drawEven([u], FULL.per)));
+    return drawEven(UNITS.map((_, i) => i), FULL.total);
+  }
+  if (m[0] === "x") {
+    paperLabel = "ALL";
+    const per = EXTRA[+m.slice(1)].per_unit;
+    return drawPer(per.map((_, i) => i).filter(i => i < UNITS.length), per);
+  }
+  if (m === "ch") {
+    const u = +$("chSel").value, n = +$("cnt").value, U = UNITS[u], ids = [];
+    for (let k = U.from; k < U.to; k++) ids.push(k);
+    paperLabel = String(u + 1);
+    return n ? shuffle(ids).slice(0, n) : shuffle(ids);
+  }
+  let a = +$("rgFrom").value, b = +$("rgTo").value; if (a > b) [a, b] = [b, a];
+  const us = []; for (let i = a; i <= b; i++) us.push(i);
+  paperLabel = a === b ? String(a + 1) : `${a + 1}-${b + 1}`;
+  return drawEven(us, +$("rgCnt").value);
+}
+
+function start(list) {
+  paper = list; perms = list.map(qi => makePerm(DATA[qi]));
+  answers = new Array(list.length).fill(null); cur = 0; submitted = false;
+  $("home").hidden = true; $("result").hidden = true; $("quiz").hidden = false; $("confirmBox").hidden = true;
+  renderQ(); window.scrollTo(0, 0);
+}
+
+function renderQ() {
+  const qi = paper[cur], q = cq(cur), instant = $("instant").checked;
+  const reveal = submitted || (instant && answers[cur] !== null);
+  $("qPos").textContent = `第 ${cur + 1} / ${paper.length} 題`;
+  $("qCh").textContent = `${UNITS[unitOf(qi)].name} · 題號 ${numOf(qi)}`;
+  $("prog").style.width = (answers.filter(a => a !== null).length / paper.length * 100) + "%";
+  $("qText").innerHTML = q.s;
+  $("qFig").innerHTML = figs(q);
+  $("opts").className = q.tf ? "opts tf" : q.io ? "opts letters" : "opts";
+  $("opts").innerHTML = letters(q).map(l => {
+    let cls = "opt";
+    if (answers[cur] === l) cls += " sel";
+    if (reveal) { if (l === q.a) cls += " right"; else if (answers[cur] === l) cls += " wrong"; }
+    return `<button class="${cls}" data-l="${l}" ${reveal ? "disabled" : ""}><b>${optMark(q, l)}</b><span>${optInner(q, l)}</span></button>`;
+  }).join("");
+  $("prevBtn").disabled = cur === 0; $("nextBtn").disabled = cur === paper.length - 1;
+  $("grid").innerHTML = paper.map((qj, i) => {
+    let c = "cell"; const qq = cq(i);
+    if (submitted || (instant && answers[i] !== null)) c += answers[i] === qq.a ? " r" : (answers[i] !== null ? " w" : "");
+    else if (answers[i] !== null) c += " done";
+    if (i === cur) c += " cur";
+    return `<button class="${c}" data-i="${i}" title="${UNITS[unitOf(qj)].name}">${i + 1}</button>`;
+  }).join("");
+}
+
+$("opts").addEventListener("click", e => {
+  const b = e.target.closest(".opt"); if (!b || b.disabled) return;
+  answers[cur] = b.dataset.l; renderQ();
+  if (!$("instant").checked && cur < paper.length - 1) setTimeout(() => { cur++; renderQ(); }, 180);
+});
+$("grid").addEventListener("click", e => { const b = e.target.closest(".cell"); if (!b) return; cur = +b.dataset.i; renderQ(); });
+$("prevBtn").onclick = () => { if (cur > 0) { cur--; renderQ(); } };
+$("nextBtn").onclick = () => { if (cur < paper.length - 1) { cur++; renderQ(); } };
+document.addEventListener("keydown", e => {
+  if ($("quiz").hidden || /SELECT|INPUT/.test(e.target.tagName)) return;
+  let k = e.key.toUpperCase();
+  if (DATA[paper[cur]].tf) k = ({ O: "O", X: "X", A: "O", B: "X", "1": "O", "2": "X" })[k] || "";
+  if (k && "ABCDEOX".includes(k)) { const b = document.querySelector(`#opts .opt[data-l="${k}"]`); if (b && !b.disabled) b.click(); }
+  else if (e.key === "ArrowRight") $("nextBtn").click();
+  else if (e.key === "ArrowLeft") $("prevBtn").click();
+});
+$("submitBtn").onclick = () => {
+  const left = answers.filter(a => a === null).length;
+  if (left) { $("confirmMsg").textContent = `還有 ${left} 題未作答，未作答視為答錯。`; $("confirmBox").hidden = false; }
+  else finish();
+};
+$("confirmNo").onclick = () => { $("confirmBox").hidden = true; };
+$("confirmYes").onclick = finish;
+
+function finish() {
+  submitted = true; $("quiz").hidden = true; $("result").hidden = false; window.scrollTo(0, 0);
+  let right = 0; const per = {}; const wrong = [];
+  paper.forEach((qi, i) => {
+    const q = cq(i), u = unitOf(qi); per[u] = per[u] || { r: 0, n: 0 }; per[u].n++;
+    if (answers[i] === q.a) { right++; per[u].r++; } else wrong.push({ qi, i, q });
+  });
+  $("score").textContent = Math.round(right / paper.length * 100);
+  $("scoreSub").textContent = `分 · 答對 ${right} / ${paper.length} 題`;
+  $("chRows").innerHTML = Object.keys(per).sort((a, b) => a - b).map(u => { const s = per[u]; return `<tr><td>${UNITS[u].name}</td><td class="num">${s.r}</td><td class="num">${s.n}</td><td class="num">${Math.round(s.r / s.n * 100)}%</td></tr>`; }).join("");
+  $("retryWrong").disabled = !wrong.length;
+  $("retryWrong").onclick = () => start(shuffle(wrong.map(w => w.qi)));
+  const optTxt = (q, l) => q.tf ? `${TF[l]}（${TFW[l]}）` : `（${l}）${optInner(q, l)}`;
+  $("review").innerHTML = wrong.length ? wrong.map(w => {
+    const a = answers[w.i];
+    const opts = (w.q.tf || w.q.io) ? "" : `<div class="muted small">${letters(w.q).map(l => `（${l}）${optInner(w.q, l)}`).join("　")}</div>`;
+    return `<div class="ritem"><span class="tag">第 ${w.i + 1} 題 · ${UNITS[unitOf(w.qi)].name} · 題號 ${numOf(w.qi)}</span><div class="qtext sm">${w.q.s}</div>${figs(w.q)}${opts}
+      <div class="ans">你的答案：<span class="y">${a ? optTxt(w.q, a) : "未作答"}</span><br>正確答案：<span class="c">${optTxt(w.q, w.q.a)}</span></div></div>`;
+  }).join("") : `<p class="muted">全部答對。</p>`;
+}
+
+function syncMode() {
+  const m = $("mode").value;
+  $("chSel").hidden = $("cnt").hidden = m !== "ch";
+  $("rgBox").hidden = m !== "range";
+}
+$("mode").onchange = syncMode;
+$("startBtn").onclick = () => start(buildPaper());
+$("again").onclick = () => start(buildPaper());
+$("homeBtn").onclick = () => { $("result").hidden = true; $("home").hidden = false; };
+
+// ---- 查看單題（依題號，原始選項順序）----
+function renderLookup() {
+  // 題號：全卷連續編號時是 1～總題數；每單元各自編號時是該單元的 1～題數
+  let u0 = +$("lkCh").value || 0;
+  const lo = 1, hi = BY_UNIT ? UNITS[u0].to - UNITS[u0].from : DATA.length;
+  let n = Math.round(+$("lkNo").value) || 1; n = Math.min(Math.max(n, lo), hi); $("lkNo").value = n;
+  const qi = BY_UNIT ? UNITS[u0].from + n - 1 : n - 1;
+  const q = DATA[qi], show = $("lkAns").checked, u = unitOf(qi);
+  $("lkCh").value = String(u);
+  $("lkMax").textContent = `（共 ${hi} 題）`;
+  $("lkTag").textContent = `${UNITS[u].name} · 題號 ${numOf(qi)}` + (show ? ` · 答案（${ansText(q)}）` : "");
+  $("lkText").innerHTML = q.s; $("lkFig").innerHTML = figs(q);
+  $("lkOpts").className = q.tf ? "opts tf" : q.io ? "opts letters" : "opts";
+  $("lkOpts").innerHTML = letters(q).map(l => `<div class="opt${show && l === q.a ? " right" : ""}"><b>${optMark(q, l)}</b><span>${optInner(q, l)}</span></div>`).join("");
+  $("lkPrev").disabled = n === 1; $("lkNext").disabled = n === hi;
+}
+$("lkCh").onchange = () => { $("lkNo").value = BY_UNIT ? 1 : UNITS[+$("lkCh").value].from + 1; renderLookup(); };
+$("lkNo").oninput = renderLookup;
+$("lkAns").onchange = renderLookup;
+$("lkPrev").onclick = () => { $("lkNo").value = +$("lkNo").value - 1; renderLookup(); };
+$("lkNext").onclick = () => { $("lkNo").value = +$("lkNo").value + 1; renderLookup(); };
+
+// ---- 印製考卷 ----
+let fontCache = null;
+async function loadFont() {
+  if (fontCache) return fontCache;
+  const [b, j] = await Promise.all([
+    fetch("font/tc.ttf").then(r => { if (!r.ok) throw new Error("font"); return r.arrayBuffer(); }),
+    fetch("font/tc.json").then(r => r.json())]);
+  return fontCache = { bytes: new Uint8Array(b), font: j };
+}
+const jpegCache = {};
+function imgToJpeg(src) {
+  if (jpegCache[src]) return jpegCache[src];
+  return jpegCache[src] = new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight;
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0);
+      c.toBlob(async b => { if (!b) return rej(new Error("img")); res(new Uint8Array(await b.arrayBuffer())); }, "image/jpeg", 0.92);
+    };
+    im.onerror = () => rej(new Error("img")); im.src = src;
+  });
+}
+function setMsg(t, cls) { const m = $("printMsg"); m.textContent = t; m.className = "muted small" + (cls ? " " + cls : ""); }
+const MIME = { pdf: "application/pdf", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" };
+async function saveFile(filename, bytes, fmt = "pdf") {
+  const blob = bytes instanceof Blob ? bytes : new Blob([bytes], { type: MIME[fmt] });
+  const dl = window.claude?.use ? await window.claude.use("downloads") : null;
+  if (dl) { await dl.save({ filename, data: blob }); return; }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+// Word 產生器只在第一次選 Word 時載入
+const DOCX_SRC = ["https://cdn.jsdelivr.net/npm/docx@9.15.3/dist/index.iife.min.js", "exam-docx.js"];
+let docxReady = null;
+function loadScript(src) {
+  return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.charset = "utf-8"; s.onload = res; s.onerror = () => rej(new Error("load " + src)); document.head.appendChild(s); });
+}
+function loadDocx() {
+  return docxReady = docxReady || (async () => { for (const src of DOCX_SRC) await loadScript(src); if (!window.docx || !window.ExamDOCX) throw new Error("docx"); })()
+    .catch(e => { docxReady = null; throw e; });
+}
+$("printBtn").onclick = async () => {
+  const btn = $("printBtn"); if (btn.disabled) return;
+  const fmt = $("fmtSel").value;
+  if (!window.ExamPDF || (fmt === "pdf" && !window.PDFLib)) { setMsg("PDF 元件載入失敗，請重新整理頁面後再試。", "err"); return; }
+  btn.disabled = true; setMsg(fmt === "docx" ? "正在產生 Word 考卷…" : "正在產生考卷…");
+  try {
+    if (fmt === "docx") {
+      try { await loadDocx(); } catch (e) { setMsg("Word 元件載入失敗，請確認網路連線後再試。", "err"); return; }
+    }
+    const list = buildPaper();
+    const items = [];
+    for (const qi of list) {
+      const q = view(DATA[qi], makePerm(DATA[qi]));
+      const imgs = [];
+      for (const [f, wh] of q.f) imgs.push({ bytes: await imgToJpeg("img/" + f), w: wh[0], h: wh[1] });
+      const inl = {};
+      for (const m of (q.s + q.o.join("")).matchAll(/<img class="ico" src="([^"]+)" alt="" data-w="([\d.]+)" data-h="([\d.]+)"[^>]*>/g))
+        inl[m[1]] = { bytes: await imgToJpeg(m[1]), w: +m[2], h: +m[3] };
+      items.push({ stem: q.s, opts: q.o, ans: ansText(q), imgs, inl, imgOpts: !!(q.io || q.tf), ref: q.r || String(qi + 1) });
+    }
+    const opt = { items, chLabel: paperLabel, paper: $("paperSel").value, title: CONFIG.exam_name };
+    let out;
+    if (fmt === "docx") out = await ExamDOCX.build({ ...opt, docx: window.docx, toRuns: ExamPDF.toRuns });
+    else { const { bytes: fontBytes, font } = await loadFont(); out = await ExamPDF.build({ ...opt, PDFLib, fontBytes, font }); }
+    const d = new Date(), z = n => String(n).padStart(2, "0");
+    const filename = `${CONFIG.exam_name}_Ch${paperLabel}_${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.${fmt}`;
+    try { await saveFile(filename, out, fmt); setMsg(`已輸出 ${filename}（${items.length} 題＋答案頁）。`, "ok"); }
+    catch (e) { setMsg(e && e.code === "declined" ? "已取消下載。" : "下載失敗，請稍後再試。", e && e.code === "declined" ? "" : "err"); }
+  } catch (e) { console.error(e); setMsg("產生考卷時發生錯誤，請重新整理頁面後再試。", "err"); }
+  finally { btn.disabled = false; }
+};
+
+// 點圖片放大（手機上看小圖）
+document.addEventListener("click", e => {
+  const im = e.target.closest(".fig, .ico");
+  if (im && !e.target.closest(".opt:not(.lookup .opt)")) { $("zoomImg").src = im.src; $("zoom").hidden = false; e.preventDefault(); return; }
+  if (e.target.closest("#zoom")) $("zoom").hidden = true;
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("zoom").hidden = true; });
+
+renderHome(); syncMode(); renderLookup();
+</script>
+</body>
+</html>
